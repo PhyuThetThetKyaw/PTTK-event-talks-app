@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Pulse - Track & Share Updates</title>
+    <!-- Google Fonts: Outfit (headings) and Inter (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+</head>
+<body class="dark-theme">
+    <!-- Background glow elements -->
+    <div class="glow-bg">
+        <div class="glow-sphere glow-1"></div>
+        <div class="glow-sphere glow-2"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation / Stats -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">⚡</span>
+                    <h1>Release Pulse</h1>
+                </div>
+                <p class="logo-subtitle">BigQuery Notes Tracker</p>
+            </div>
+
+            <!-- Stats Module -->
+            <div class="stats-panel">
+                <h3>Overview</h3>
+                <div class="stats-grid">
+                    <div class="stat-card" id="stat-total">
+                        <span class="stat-val">-</span>
+                        <span class="stat-label">Total Notes</span>
+                    </div>
+                    <div class="stat-card" id="stat-features">
+                        <span class="stat-val">-</span>
+                        <span class="stat-label">Features</span>
+                    </div>
+                    <div class="stat-card" id="stat-announcements">
+                        <span class="stat-val">-</span>
+                        <span class="stat-label">Announcements</span>
+                    </div>
+                    <div class="stat-card" id="stat-issues">
+                        <span class="stat-val">-</span>
+                        <span class="stat-label">Issues / Breaking</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feed Source Details -->
+            <div class="source-info">
+                <h4>Source Feed</h4>
+                <p class="source-url"><a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener">Google Cloud XML Feed</a></p>
+                <div class="sync-status">
+                    <span class="status-indicator" id="status-indicator"></span>
+                    <span class="status-text" id="last-fetched-text">Not synced yet</span>
+                </div>
+            </div>
+
+            <footer class="sidebar-footer">
+                <p>© 2026 BigQuery Release Pulse</p>
+            </footer>
+        </aside>
+
+        <!-- Main Feed Panel -->
+        <main class="main-content">
+            <!-- Header Bar with Filters and Refresh Button -->
+            <header class="feed-header">
+                <div class="search-filter-container">
+                    <div class="search-box">
+                        <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, partition)..." autocomplete="off">
+                        <button id="search-clear-btn" class="clear-btn" style="display: none;">&times;</button>
+                    </div>
+                    
+                    <div class="category-filters" id="category-filters-container">
+                        <button class="filter-chip active" data-category="all" id="filter-all">All</button>
+                        <button class="filter-chip" data-category="Feature">Features</button>
+                        <button class="filter-chip" data-category="Announcement">Announcements</button>
+                        <button class="filter-chip" data-category="Change">Changes</button>
+                        <button class="filter-chip" data-category="Issue">Issues</button>
+                        <button class="filter-chip" data-category="Breaking">Breaking</button>
+                    </div>
+                </div>
+
+                <div class="header-actions">
+                    <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                        <span class="btn-spinner" id="refresh-spinner"></span>
+                        <svg class="btn-icon" id="refresh-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.306 7H18m0 0a9 9 0 10-11.306 4.3" />
+                        </svg>
+                        <span class="btn-text">Refresh</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Notification Toast container -->
+            <div id="toast-container" class="toast-container"></div>
+
+            <!-- Feed Content -->
+            <section class="feed-section">
+                <!-- Loading State -->
+                <div class="loading-state" id="loading-state">
+                    <div class="spinner-large"></div>
+                    <p>Fetching the latest BigQuery release notes...</p>
+                </div>
+
+                <!-- Error State -->
+                <div class="error-state" id="error-state" style="display: none;">
+                    <div class="error-icon">⚠️</div>
+                    <h3>Failed to load release notes</h3>
+                    <p id="error-message">Could not fetch updates from the server.</p>
+                    <button id="retry-btn" class="btn btn-secondary">Retry Fetch</button>
+                </div>
+
+                <!-- Empty State -->
+                <div class="empty-state" id="empty-state" style="display: none;">
+                    <div class="empty-icon">🔍</div>
+                    <h3>No matching updates found</h3>
+                    <p>Try refining your search terms or selecting a different category.</p>
+                </div>
+
+                <!-- Cards Grid/List -->
+                <div class="notes-feed" id="notes-feed" style="display: none;">
+                    <!-- Note cards will be dynamically rendered here -->
+                </div>
+            </section>
+        </main>
+
+        <!-- Slide-out Tweet Composer Panel -->
+        <aside class="composer-drawer" id="composer-drawer">
+            <div class="drawer-header">
+                <div class="drawer-title-group">
+                    <span class="drawer-icon">🐦</span>
+                    <h2>Compose Tweet</h2>
+                </div>
+                <button class="drawer-close" id="drawer-close-btn" aria-label="Close composer">&times;</button>
+            </div>
+
+            <div class="drawer-body">
+                <!-- Note Summary Box -->
+                <div class="selected-note-preview">
+                    <div class="preview-meta">
+                        <span class="preview-badge" id="preview-badge">-</span>
+                        <span class="preview-date" id="preview-date">-</span>
+                    </div>
+                    <div class="preview-content" id="preview-content">
+                        Select a release note to generate a tweet draft.
+                    </div>
+                </div>
+
+                <!-- Tweet Style Templates -->
+                <div class="template-selector-section">
+                    <label class="section-label">Tweet Style</label>
+                    <div class="template-chips">
+                        <button class="style-chip active" data-style="enthusiastic">🚀 Enthusiastic</button>
+                        <button class="style-chip" data-style="professional">💼 Professional</button>
+                        <button class="style-chip" data-style="short">⚡ Short</button>
+                    </div>
+                </div>
+
+                <!-- Text Area for Editing -->
+                <div class="tweet-composer-container">
+                    <label for="tweet-textarea" class="section-label">Tweet Content</label>
+                    <textarea id="tweet-textarea" rows="8" placeholder="Draft your tweet here..."></textarea>
+                    
+                    <div class="composer-meta">
+                        <span class="char-counter" id="char-counter"><span id="char-count">0</span> / 280</span>
+                        <span class="validation-message" id="validation-message"></span>
+                    </div>
+                </div>
+
+                <!-- Share Buttons -->
+                <div class="composer-actions">
+                    <button id="copy-tweet-btn" class="btn btn-secondary">
+                        <svg class="action-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                        </svg>
+                        Copy Draft
+                    </button>
+                    <button id="tweet-share-btn" class="btn btn-primary btn-tweet">
+                        <svg class="action-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                        </svg>
+                        Post on X
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Main JavaScript Logic -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
